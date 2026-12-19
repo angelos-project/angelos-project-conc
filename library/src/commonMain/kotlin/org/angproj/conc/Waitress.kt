@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
+ * Copyright (c) 2025-2026 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
  *
  * This software is available under the terms of the MIT license. Parts are licensed
  * under different terms if stated. The legal terms are attached to the LICENSE file
@@ -13,6 +13,13 @@
  *      Kristoffer Paulsson - initial implementation
  */
 package org.angproj.conc
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.yield
 
 /**
  * A coroutine waitress that executes a specified action in response to explicit wake-up signals,
@@ -28,7 +35,17 @@ package org.angproj.conc
  *
  * The underlying coroutine job can be used for lifecycle management, such as cancellation or monitoring.
  */
-public interface Waitress : Awakable<Boolean> {
+public abstract class Waitress<E>(obj: E, action: suspend E.(CoroutineScope) -> Unit) : Awakable<Boolean>() {
+
+    override val job: Job = CoroutineScope(Dispatchers.Default).async {
+        while (isActive) {
+            sleep()
+            obj.action(this)
+            yield()
+        }
+    }
+
+    init { job.start() }
 
     /**
      * Signals the waitress to wake up and execute its action.
@@ -38,7 +55,14 @@ public interface Waitress : Awakable<Boolean> {
      *
      * @return `true` if the waitress was successfully woken up, `false` if it was already awake.
      */
-    override fun wakeUp(): Boolean
+    override fun wakeUp(): Boolean = when(mutex.isLocked) {
+        false -> false
+        else -> { mutex.unlock(); true }
+    }
 }
+
+public fun<E> answer(
+    obj: E, action: suspend E.(CoroutineScope) -> Unit
+): Waitress<E> = object : Waitress<E>(obj, action) {}
 
 

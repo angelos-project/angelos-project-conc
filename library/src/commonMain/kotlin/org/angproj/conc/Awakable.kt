@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
+ * Copyright (c) 2025-2026 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
  *
  * This software is available under the terms of the MIT license. Parts are licensed
  * under different terms if stated. The legal terms are attached to the LICENSE file
@@ -15,6 +15,7 @@
 package org.angproj.conc
 
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * An interface representing a coroutine that can be woken up to perform an action.
@@ -24,14 +25,18 @@ import kotlinx.coroutines.Job
  *
  * @param E The type of the result produced by the wake-up action.
  */
-public interface Awakable<E> {
+public abstract class Awakable<E> {
+
+    protected val mutex: Mutex = Mutex()
+
+    protected suspend fun sleep(): Unit = mutex.lock()
 
     /**
      * The coroutine job representing the implementation's execution.
      *
      * This job can be used to manage the lifecycle of the waitress, such as cancellation or monitoring its status.
      */
-    public val job: Job
+    public abstract val job: Job
 
     /**
      * Wakes up the coroutine, allowing it to execute its action.
@@ -41,5 +46,5 @@ public interface Awakable<E> {
      *
      * @return Some result of the wake-up performed.
      */
-    public fun wakeUp(): E
+    public abstract fun wakeUp(): E
 }

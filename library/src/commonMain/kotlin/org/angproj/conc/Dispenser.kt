@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
+ * Copyright (c) 2025-2026 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
  *
  * This software is available under the terms of the MIT license. Parts are licensed
  * under different terms if stated. The legal terms are attached to the LICENSE file
@@ -54,11 +54,11 @@ import kotlinx.coroutines.sync.withLock
  * ```
  *
  * @param E The type of the resource being managed.
- * @property res The resource to be dispensed in a thread-safe manner.
+ * @property dispensable The resource to be dispensed in a thread-safe manner.
  */
-public abstract class Dispenser<E>(protected val res: E) {
+public class Dispenser<T>(private val dispensable: T) {
 
-    private val mutex: Mutex = Mutex()
+    private val mutex = Mutex()
 
     /**
      * Executes the given action with exclusive access to the resource.
@@ -69,5 +69,7 @@ public abstract class Dispenser<E>(protected val res: E) {
      * @param action The suspendable lambda to execute with exclusive access to the resource.
      * @return The result of the action.
      */
-    public suspend fun<R> dispense(action: suspend E.() -> R): R = mutex.withLock { res.action() }
+    public suspend fun dispense(sync: (suspend (T) -> Unit)): Unit = mutex.withLock {
+        sync(dispensable)
+    }
 }

@@ -1,6 +1,4 @@
 import com.vanniktech.maven.publish.SonatypeHost
-import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
-import java.net.URL
 
 object This {
     const val longName = "Concurrency Utilities - Angelos Project™"
@@ -17,27 +15,29 @@ plugins {
 }
 
 group = "org.angproj.conc"
-version = "0.1.8-alpha"
+version = "0.1.9-alpha.1"
 
 kotlin {
     explicitApi()
     jvmToolchain(libs.versions.jvm.toolchain.get().toInt())
 
     jvm()
-    /*js {
+    js {
         browser()
         nodejs()
     }
-    // WASM and similar
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
+    // Wasm
+    /*wasmJs {
         browser()
         nodejs()
     }
-    @OptIn(ExperimentalWasmDsl::class)
     wasmWasi { nodejs() }*/
     // Android
     androidTarget {
+        /*@OptIn(ExperimentalKotlinGradlePluginApi::class)
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_11)
+        }*/
         publishLibraryVariants("release")
     }
     androidNativeArm32()
@@ -86,10 +86,10 @@ android {
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
-    /*compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }*/
+    compileOptions {
+        //sourceCompatibility = JavaVersion.VERSION_11
+        //targetCompatibility = JavaVersion.VERSION_11
+    }
 }
 
 mavenPublishing {
@@ -127,16 +127,18 @@ mavenPublishing {
     }
 }
 
-tasks.dokkaHtml {
-    dokkaSourceSets {
-        named("commonMain"){
-            moduleName.set(This.longName)
-            includes.from("Module.md")
-            sourceLink {
-                localDirectory.set(file("src/commonMain/kotlin"))
-                remoteUrl.set(URL(This.url + "/tree/master/src/commonMain/kotlin"))
-                remoteLineSuffix.set("#L")
-            }
+dokka {
+    dokkaPublications.html {
+        moduleName.set(rootProject.name)
+    }
+
+    pluginsConfiguration.html {
+        footerMessage.set("Copyright (c) 2025-2026 Kristoffer Paulsson.")
+    }
+
+    dokkaSourceSets.commonMain {
+        sourceLink {
+            remoteUrl(This.url + "/tree/main/library")
         }
     }
 }

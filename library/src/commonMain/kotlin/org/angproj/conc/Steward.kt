@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
+ * Copyright (c) 2025-2026 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
  *
  * This software is available under the terms of the MIT license. Parts are licensed
  * under different terms if stated. The legal terms are attached to the LICENSE file
@@ -13,6 +13,13 @@
  *      Kristoffer Paulsson - initial implementation
  */
 package org.angproj.conc
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.yield
 
 /**
  * A coroutine steward that remains dormant until explicitly woken up, executing a specified action
@@ -28,7 +35,21 @@ package org.angproj.conc
  * Typical use cases include event-driven systems where every external trigger must be processed,
  * such as task queues, notification handlers, or ordered event processing.
  */
-public interface Steward : Awakable<Int> {
+public abstract class Steward<E>(obj: E, action: suspend E.(CoroutineScope) -> Unit) : Awakable<Int>() {
+    private var counter = 0
+
+    override val job: Job = CoroutineScope(Dispatchers.Default).async {
+        while (isActive) {
+            sleep()
+            while(counter > 0) {
+                counter--
+                obj.action(this)
+            }
+            yield()
+        }
+    }
+
+    init { job.start() }
 
     /**
      * Signals the steward to wake up and execute its action.
@@ -38,5 +59,14 @@ public interface Steward : Awakable<Int> {
      *
      * @return The current count of remaining wake-up events after this call.
      */
-    override fun wakeUp(): Int
+    override fun wakeUp(): Int {
+        counter++
+        if(mutex.isLocked)
+            mutex.unlock()
+        return counter
+    }
 }
+
+public fun<E> attend(
+    obj: E, action: suspend E.(CoroutineScope) -> Unit
+): Steward<E> = object : Steward<E>(obj, action) {}
